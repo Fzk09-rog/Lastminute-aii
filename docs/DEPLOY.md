@@ -27,3 +27,8 @@ Open the failed deployment, copy the red error text from the build log and paste
 
 ## D. Custom domain (later)
 In your Pages project: **Custom domains**, then **Set up a custom domain**, and follow the prompts.
+
+## Note: Workers vs Pages
+Cloudflare may deploy this project through "Workers Builds" (deploy command `npx wrangler deploy`). That is supported:
+`wrangler.jsonc` in the project root tells it to publish the `dist` folder and handle page refreshes (single-page app).
+Do not add a `public/_redirects` file with `/* /index.html 200`. Workers rejects it as an infinite loop.

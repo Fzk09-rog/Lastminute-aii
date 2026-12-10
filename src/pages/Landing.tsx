@@ -68,7 +68,7 @@ function HeroPreview() {
     { n: "Corporate Law", p: 28, c: "bg-success" },
   ]
   return (
-    <div className="relative mx-auto w-full max-w-[560px]">
+    <div className="relative mx-auto mb-14 w-full max-w-[560px] sm:mb-10">
       <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
         <div className="flex items-center gap-1.5 border-b border-line bg-bg px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" />
@@ -85,7 +85,7 @@ function HeroPreview() {
               <div key={i} className={cn("mb-1 grid h-8 place-items-center rounded-lg", i === 0 ? "bg-violet text-white" : "text-white/60")}><I className="h-4 w-4" /></div>
             ))}
           </div>
-          <div className="space-y-3 p-4">
+          <div className="space-y-3 p-4 pb-16">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold">Good evening, Aarav</p>
@@ -104,7 +104,7 @@ function HeroPreview() {
           </div>
         </div>
       </div>
-      <div className="absolute -bottom-6 -left-2 w-[78%] rounded-2xl border border-line bg-white p-4 shadow-lift sm:-left-8 sm:w-[300px]">
+      <div className="absolute -bottom-16 left-3 w-[82%] rounded-2xl border border-line bg-white p-4 shadow-lift sm:-bottom-12 sm:-left-6 sm:w-[300px]">
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-violet"><Sparkles className="h-3.5 w-3.5" />AI doubt solver</div>
         <p className="text-[13px] font-medium">What is the difference between straight-line and written-down value depreciation?</p>
         <p className="mt-2 text-xs leading-relaxed text-slate">Straight-line charges the same amount every year. Written-down value charges a fixed percentage on the reducing balance…</p>

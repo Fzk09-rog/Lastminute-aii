@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { ArrowRight, BookMarked, CalendarClock, FileText, HelpCircle, PlayCircle, RefreshCw, ScrollText, Sparkles, Timer } from "lucide-react"
-import { demoExams, demoRecent, demoRevision, demoStudent, demoSubjects } from "@/data/demo"
+import { demoExams, demoRecent, demoRevision, demoSubjects } from "@/data/demo"
+import { useAuth } from "@/features/auth/AuthProvider"
 import { LinkButton } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -20,18 +21,19 @@ function CardHead({ title, to, label = "View all" }: { title: string; to?: strin
 const typeIcon = { Notes: FileText, Questions: HelpCircle, Paper: ScrollText } as const
 
 export default function Dashboard() {
+  const { profile, enrollment } = useAuth()
   const first = demoSubjects[0]
   return (
     <div className="space-y-5 md:space-y-6">
       <p className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-2.5 text-[13px] text-[#8a6212]">
-        You are viewing demo data. Real content appears once your university materials are uploaded.
+        Your name and course are real. The subjects, progress and exams below are demo data until real materials are uploaded.
       </p>
 
       {/* Welcome + countdown */}
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div>
-          <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {demoStudent.name}</h1>
-          <p className="mt-1 text-slate">{demoStudent.course} · {demoStudent.semester} · {demoStudent.university}</p>
+          <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {profile?.full_name?.split(" ")[0] || "there"}</h1>
+          <p className="mt-1 text-slate">{enrollment?.course?.name} · {enrollment?.semester?.name} · {enrollment?.university?.name}</p>
 
           {/* Continue studying */}
           <div className="mt-5 flex flex-col gap-4 rounded-2xl bg-navy p-5 text-white sm:flex-row sm:items-center sm:justify-between md:p-6">

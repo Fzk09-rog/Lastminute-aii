@@ -4,7 +4,7 @@ import {
   Library, Search, Settings, Sparkles, User, Zap, type LucideIcon,
 } from "lucide-react"
 import { Logo } from "@/components/Logo"
-import { demoStudent } from "@/data/demo"
+import { useAuth } from "@/features/auth/AuthProvider"
 import { cn } from "@/lib/utils"
 
 type Item = { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -39,7 +39,7 @@ function Sidebar() {
           <Zap className="h-5 w-5 text-electric" fill="currentColor" strokeWidth={1.5} />
         </Link>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Student navigation">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 no-scrollbar" aria-label="Student navigation">
         {sidebarItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -58,7 +58,7 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 hidden rounded-xl bg-white/[0.07] p-4 lg:block">
+      <div className="m-3 hidden rounded-xl bg-white/[0.07] p-4 lg:[@media(min-height:820px)]:block">
         <p className="text-sm font-semibold text-white">Free plan</p>
         <p className="mt-1 text-xs leading-relaxed text-white/60">Unlock all materials and higher AI limits.</p>
         <Link to="/app/subscription" className="mt-3 block rounded-lg bg-white py-2 text-center text-sm font-semibold text-navy hover:bg-violet-soft">Upgrade</Link>
@@ -68,6 +68,8 @@ function Sidebar() {
 }
 
 function TopBar() {
+  const { profile, enrollment } = useAuth()
+  const initial = (profile?.full_name || "S")[0].toUpperCase()
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur pt-safe">
       {/* Mobile: compact header */}
@@ -95,10 +97,10 @@ function TopBar() {
             <Bell className="h-5 w-5" /><span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-violet" />
           </button>
           <div className="flex items-center gap-3 rounded-xl border border-line bg-white py-1.5 pl-1.5 pr-4">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-navy text-sm font-semibold text-white">{demoStudent.name[0]}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-navy text-sm font-semibold text-white">{initial}</span>
             <div className="hidden leading-tight xl:block">
-              <p className="text-sm font-semibold">{demoStudent.name}</p>
-              <p className="text-xs text-slate">{demoStudent.course} · Sem 3</p>
+              <p className="text-sm font-semibold">{profile?.full_name?.split(" ")[0]}</p>
+              <p className="text-xs text-slate">{enrollment?.course?.name} · Sem {enrollment?.semester?.number}</p>
             </div>
           </div>
         </div>
