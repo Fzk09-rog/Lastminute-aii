@@ -9,3 +9,4 @@ AI-powered exam preparation for college students. React + TypeScript + Vite + Ta
 - Database: `supabase/migrations/`, `supabase/seed.sql`
 
 Run locally (optional): copy `.env.example` to `.env`, fill it in, then `npm install` and `npm run dev`.
+Rebuild 
