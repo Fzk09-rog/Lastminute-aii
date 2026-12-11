@@ -9,7 +9,7 @@ Deno.serve = (h: any) => { handler = h; return {} as any }
 
 const log: any = { orCalls: [] as any[], usagePatch: [] as any[], usageDelete: 0, msgInserts: [] as any[] }
 let reserveMode: "ok" | "limit" = "ok"
-let orMode: "fallback" | "allfail" = "fallback"
+let orMode: "fallback" | "allfail" | "reasoning" = "fallback"
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } })
 
 globalThis.fetch = async (input: any, init?: any) => {
@@ -17,7 +17,12 @@ globalThis.fetch = async (input: any, init?: any) => {
   const u = new URL(req.url)
   if (u.host === "openrouter.ai") {
     const b = await req.json(); log.orCalls.push(b)
-    if (orMode === "allfail" || b.model === "openrouter/free") return J({ error: "rate limited" }, 429)
+    if (orMode === "reasoning") {
+      if (b.reasoning) return J({ error: "unsupported param" }, 400)
+      return J({ model: b.model, choices: [{ message: { content: "ok no-reasoning retry" } }], usage: { prompt_tokens: 5, completion_tokens: 5 } })
+    }
+    if (orMode === "allfail") return J({ error: "rate limited" }, 429)
+    if (b.model === "openrouter/free") return b.reasoning ? J({ model: "flint", choices: [{ message: { content: "" }, finish_reason: "length" }], usage: { completion_tokens_details: { reasoning_tokens: 900 } } }) : J({ error: "x" }, 429)
     return J({ model: b.model, choices: [{ message: { content: "Depreciation spreads cost over useful life." } }], usage: { prompt_tokens: 50, completion_tokens: 20 } })
   }
   if (u.pathname === "/auth/v1/user") return req.headers.get("authorization") === "Bearer good" ? J({ id: "u1", aud: "authenticated", email: "a@b.c" }) : J({ msg: "bad" }, 401)
@@ -63,6 +68,12 @@ const sys = log.orCalls.at(-1).messages[0].content, usr = log.orCalls.at(-1).mes
 ok(r.status === 200 && !sys.includes("HACKED") && usr.includes("HACKED"), "notes: free-text topic goes only in the user message, never the system prompt")
 reset(); r = await call({ action: "questions", subjectId: "s1", kind: "mcq", count: 99 }); 
 ok(r.status === 200 && /write 10 practice/.test(log.orCalls.at(-1).messages[0].content), "questions: count clamped to 10")
+// 5b thinking model returns empty content -> fallback works; and 400 on reasoning param -> retried without it
+reset(); orMode = "fallback"; r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 200 && log.orCalls[0].reasoning?.effort === "low" && log.orCalls[0].max_tokens >= 2000, "asks for LOW reasoning and allows enough tokens (>=2000) for chat")
+reset(); orMode = "reasoning"; r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 200 && j.text.includes("retry") && log.orCalls.length === 2 && !log.orCalls[1].reasoning, "model that rejects the reasoning hint is retried without it")
+orMode = "fallback"
 // 6 validation
 r = await call({ action: "hack" }); ok(r.status === 400, "unknown action rejected")
 r = await call({ action: "chat", message: "   " }); ok(r.status === 400, "empty message rejected")

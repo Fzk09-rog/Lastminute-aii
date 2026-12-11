@@ -1,5 +1,7 @@
-import { useState } from "react"
-import { useQuota } from "@/features/ai/useQuota"
+import { useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
+import { ArrowLeft } from "lucide-react"
+import { QuotaBadge, useQuota } from "@/features/ai/useQuota"
 import ChatPanel from "@/features/ai/ChatPanel"
 import ToolPanel from "@/features/ai/ToolPanel"
 import { Chip } from "@/components/ui/misc"
@@ -12,23 +14,43 @@ const questionKinds = [
   { value: "mixed", label: "Mixed" }, { value: "short", label: "Short answer" }, { value: "long", label: "Long answer" }, { value: "mcq", label: "MCQs" },
 ]
 
+const tab = (short: string, long: string): ReactNode => (<><span className="md:hidden">{short}</span><span className="hidden md:inline">{long}</span></>)
+
+/**
+ * On phones this page covers the whole screen (no top bar, no bottom nav) so the chat gets all the room.
+ * On laptops it sits inside the normal layout.
+ */
 export default function AIAssistant() {
-  const [tab, setTab] = useState<"chat" | "notes" | "questions">("chat")
+  const [active, setActive] = useState<"chat" | "notes" | "questions">("chat")
   const { quota, refresh } = useQuota()
+  const feature = active === "chat" ? "chat" : active
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold md:text-3xl">AI Study Assistant</h1>
+    <div className="max-md:fixed max-md:inset-0 max-md:z-40 max-md:flex max-md:flex-col max-md:bg-bg max-md:pt-safe md:space-y-4">
+      {/* Phone header */}
+      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-white px-2 md:hidden">
+        <Link to="/app" aria-label="Back to home" className="grid h-11 w-11 place-items-center rounded-xl hover:bg-violet-soft"><ArrowLeft className="h-5 w-5" /></Link>
+        <h1 className="flex-1 truncate text-base font-bold">AI Study Assistant</h1>
+        <QuotaBadge quota={quota} feature={feature} noun="left" />
+      </header>
+
+      {/* Laptop title */}
+      <div className="hidden md:block">
+        <h1 className="text-3xl font-bold">AI Study Assistant</h1>
         <p className="mt-1 text-slate">Ask doubts, generate notes and practise questions.</p>
       </div>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist">
-        <Chip active={tab === "chat"} onClick={() => setTab("chat")}>Ask a doubt</Chip>
-        <Chip active={tab === "notes"} onClick={() => setTab("notes")}>Notes generator</Chip>
-        <Chip active={tab === "questions"} onClick={() => setTab("questions")}>Practice questions</Chip>
+
+      <div className="flex shrink-0 gap-2 border-b border-line bg-white px-3 py-2 md:border-0 md:bg-transparent md:p-0" role="tablist">
+        <Chip active={active === "chat"} onClick={() => setActive("chat")}>{tab("Ask a doubt", "Ask a doubt")}</Chip>
+        <Chip active={active === "notes"} onClick={() => setActive("notes")}>{tab("Notes", "Notes generator")}</Chip>
+        <Chip active={active === "questions"} onClick={() => setActive("questions")}>{tab("Practice", "Practice questions")}</Chip>
       </div>
-      {tab === "chat" && <ChatPanel quota={quota} refreshQuota={refresh} />}
-      {tab === "notes" && <ToolPanel key="n" action="notes" quota={quota} refreshQuota={refresh} optionLabel="Notes style" optionKey="style" options={noteStyles} noun="notes" cta="Generate notes" showAudio />}
-      {tab === "questions" && <ToolPanel key="q" action="questions" quota={quota} refreshQuota={refresh} optionLabel="Question type" optionKey="kind" options={questionKinds} extra="count" noun="sets" cta="Generate questions" banner="These are AI-generated practice suggestions, not guaranteed exam predictions." />}
+
+      <div className={active === "chat" ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col" : "max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:pb-safe"}>
+        {active === "chat" && <ChatPanel quota={quota} refreshQuota={refresh} />}
+        {active === "notes" && <div className="max-md:p-3"><ToolPanel key="n" action="notes" quota={quota} refreshQuota={refresh} optionLabel="Notes style" optionKey="style" options={noteStyles} noun="notes" cta="Generate notes" showAudio /></div>}
+        {active === "questions" && <div className="max-md:p-3"><ToolPanel key="q" action="questions" quota={quota} refreshQuota={refresh} optionLabel="Question type" optionKey="kind" options={questionKinds} extra="count" noun="sets" cta="Generate questions" banner="These are AI-generated practice suggestions, not guaranteed exam predictions." /></div>}
+      </div>
     </div>
   )
 }

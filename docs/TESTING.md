@@ -6,3 +6,5 @@ Automated checks run during development (no browser):
 - Front end: TypeScript build passes.
 
 Not yet tested by me: real Supabase/OpenRouter calls, real devices, Razorpay (not built), PWA (not built). Test these manually after each phase.
+
+Note: a headless browser was not available while building, so phone/desktop layouts were checked by reading the code and by your own screenshots, not by automated screenshots. Always check new screens on a real phone.

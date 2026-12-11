@@ -19,7 +19,7 @@ export function QuotaBadge({ quota, feature, noun }: { quota: Quota | null; feat
   const left = Math.max(q.limit - q.used, 0)
   return (
     <span className={`rounded-full px-3 py-1 text-xs font-medium ${left === 0 ? "bg-red-50 text-red-700" : "bg-violet-soft text-violet"}`}>
-      {left} of {q.limit} {noun} left today
+      {noun === "left" ? `${left} of ${q.limit} left` : `${left} of ${q.limit} ${noun} left today`}
     </span>
   )
 }
