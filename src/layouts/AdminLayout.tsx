@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from "react-router-dom"
-import { ArrowLeft, FileUp, LayoutDashboard, ListTree } from "lucide-react"
+import { ArrowLeft, FileUp, LayoutDashboard, ListTree, Sparkles } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { cn } from "@/lib/utils"
 
@@ -7,6 +7,7 @@ const items = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/structure", label: "Subjects & chapters", icon: ListTree },
   { to: "/admin/materials", label: "Study materials", icon: FileUp },
+  { to: "/admin/ai", label: "AI settings & usage", icon: Sparkles },
 ]
 
 export default function AdminLayout() {

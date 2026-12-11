@@ -7,6 +7,7 @@ import Placeholder from "@/pages/Placeholder"
 import Onboarding from "@/pages/Onboarding"
 import Settings from "@/pages/Settings"
 import Courses from "@/pages/Courses"
+import AIAssistant from "@/pages/AIAssistant"
 import Subject from "@/pages/Subject"
 import Library from "@/pages/Library"
 import Bookmarks from "@/pages/Bookmarks"
@@ -15,6 +16,7 @@ const AdminLayout = lazy(() => import("@/layouts/AdminLayout"))
 const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"))
 const AdminStructure = lazy(() => import("@/pages/admin/AdminStructure"))
 const AdminMaterials = lazy(() => import("@/pages/admin/AdminMaterials"))
+const AdminAI = lazy(() => import("@/pages/admin/AdminAI"))
 import StudentLayout from "@/layouts/StudentLayout"
 import { Logo } from "@/components/Logo"
 import { Login, Register, ForgotPassword, ResetPassword } from "@/features/auth/AuthPages"
@@ -72,7 +74,7 @@ export default function App() {
                 <Route path="courses" element={<Courses />} />
                 <Route path="courses/:subjectId" element={<Subject />} />
                 <Route path="library" element={<Library />} />
-                <Route path="ai" element={<Placeholder title="AI Study Assistant" phase="Phase 5" description="Ask doubts, generate notes and practice questions. Needs the secure OpenRouter backend." />} />
+                <Route path="ai" element={<AIAssistant />} />
                 <Route path="mock-tests" element={<Placeholder title="Mock Tests" phase="Phase 7" description="Timed tests with scores and explanations." />} />
                 <Route path="revision" element={<Placeholder title="Quick Revision" phase="Phase 7" description="Short summaries, definitions and key points." related={[
                   { to: "/app/mock-tests", label: "Mock Tests", icon: ClipboardCheck },
@@ -89,6 +91,7 @@ export default function App() {
                   <Route index element={<AdminOverview />} />
                   <Route path="structure" element={<AdminStructure />} />
                   <Route path="materials" element={<AdminMaterials />} />
+                  <Route path="ai" element={<AdminAI />} />
                 </Route>
               </Route>
             </Route>
