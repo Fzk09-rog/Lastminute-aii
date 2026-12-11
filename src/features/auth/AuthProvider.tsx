@@ -21,6 +21,8 @@ type AuthState = {
   user: User | null
   profile: Profile | null
   enrollment: Enrollment | null
+  isAdmin: boolean
+  isPremium: boolean
   refresh: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -32,6 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [isPremium, setIsPremium] = useState(false)
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null
 
   const load = useCallback(async (id: string) => {
-    const [p, e] = await Promise.all([
+    const [p, e, r, sub] = await Promise.all([
       supabase.from("profiles").select("id, full_name, phone, onboarding_completed").eq("id", id).maybeSingle(),
       supabase
         .from("enrollments")
@@ -55,7 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         )
         .eq("user_id", id)
         .maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", id),
+      supabase.from("subscriptions").select("id").eq("user_id", id).eq("status", "active").gt("current_period_end", new Date().toISOString()).limit(1),
     ])
+    setIsAdmin((r.data ?? []).some((x: { role: string }) => x.role === "admin"))
+    setIsPremium((sub.data ?? []).length > 0)
     setProfile((p.data as Profile | null) ?? null)
     setEnrollment((e.data as unknown as Enrollment | null) ?? null)
     setLoadedFor(id)
@@ -65,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!userId) {
       setProfile(null)
       setEnrollment(null)
+      setIsAdmin(false)
+      setIsPremium(false)
       setLoadedFor(null)
       return
     }
@@ -78,6 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       profile,
       enrollment,
+      isAdmin,
+      isPremium,
       refresh: async () => {
         if (userId) await load(userId)
       },
@@ -85,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut()
       },
     }),
-    [initialized, userId, loadedFor, session, profile, enrollment, load]
+    [initialized, userId, loadedFor, session, profile, enrollment, isAdmin, isPremium, load]
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

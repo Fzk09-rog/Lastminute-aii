@@ -33,3 +33,10 @@ export function GuestOnly() {
   if (user) return <Navigate to="/app" replace />
   return <Outlet />
 }
+
+/** Admins only. Real protection is in the database; this just hides the screens. */
+export function RequireAdmin() {
+  const { isAdmin } = useAuth()
+  if (!isAdmin) return <Navigate to="/app" replace />
+  return <Outlet />
+}

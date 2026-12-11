@@ -1,0 +1,31 @@
+import { NavLink, Outlet, Link } from "react-router-dom"
+import { ArrowLeft, FileUp, LayoutDashboard, ListTree } from "lucide-react"
+import { Logo } from "@/components/Logo"
+import { cn } from "@/lib/utils"
+
+const items = [
+  { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
+  { to: "/admin/structure", label: "Subjects & chapters", icon: ListTree },
+  { to: "/admin/materials", label: "Study materials", icon: FileUp },
+]
+
+export default function AdminLayout() {
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-line bg-white pt-safe">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-3"><Logo /><span className="rounded-md bg-navy px-2 py-0.5 text-xs font-semibold text-white">Admin</span></div>
+          <Link to="/app" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate hover:text-ink"><ArrowLeft className="h-4 w-4" />Student app</Link>
+        </div>
+        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 no-scrollbar md:px-6" aria-label="Admin">
+          {items.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium", isActive ? "border-violet text-violet" : "border-transparent text-slate hover:text-ink")}>
+              <Icon className="h-4 w-4" />{label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-16 md:px-6 md:py-8"><Outlet /></main>
+    </div>
+  )
+}

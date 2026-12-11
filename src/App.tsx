@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import { Route, Routes, Link } from "react-router-dom"
 import { CalendarDays, ClipboardCheck, TriangleAlert } from "lucide-react"
 import Landing from "@/pages/Landing"
@@ -5,10 +6,19 @@ import Dashboard from "@/pages/Dashboard"
 import Placeholder from "@/pages/Placeholder"
 import Onboarding from "@/pages/Onboarding"
 import Settings from "@/pages/Settings"
+import Courses from "@/pages/Courses"
+import Subject from "@/pages/Subject"
+import Library from "@/pages/Library"
+import Bookmarks from "@/pages/Bookmarks"
+const Reader = lazy(() => import("@/pages/Reader"))
+const AdminLayout = lazy(() => import("@/layouts/AdminLayout"))
+const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"))
+const AdminStructure = lazy(() => import("@/pages/admin/AdminStructure"))
+const AdminMaterials = lazy(() => import("@/pages/admin/AdminMaterials"))
 import StudentLayout from "@/layouts/StudentLayout"
 import { Logo } from "@/components/Logo"
 import { Login, Register, ForgotPassword, ResetPassword } from "@/features/auth/AuthPages"
-import { GuestOnly, RequireAuth, RequireOnboarded } from "@/features/auth/guards"
+import { FullScreenSpinner, GuestOnly, RequireAdmin, RequireAuth, RequireOnboarded } from "@/features/auth/guards"
 import { isSupabaseConfigured } from "@/lib/supabase"
 
 function Simple({ title }: { title: string }) {
@@ -37,6 +47,7 @@ function NotConfigured() {
 
 export default function App() {
   return (
+    <Suspense fallback={<FullScreenSpinner />}>
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/privacy" element={<Simple title="Privacy policy" />} />
@@ -58,8 +69,9 @@ export default function App() {
             <Route element={<RequireOnboarded />}>
               <Route path="/app" element={<StudentLayout />}>
                 <Route index element={<Dashboard />} />
-                <Route path="courses" element={<Placeholder title="My Courses" phase="Phase 3" description="Your subjects, chapters and study materials will be listed here." />} />
-                <Route path="library" element={<Placeholder title="Study Materials" phase="Phase 3" description="Search and filter notes, questions and previous papers." />} />
+                <Route path="courses" element={<Courses />} />
+                <Route path="courses/:subjectId" element={<Subject />} />
+                <Route path="library" element={<Library />} />
                 <Route path="ai" element={<Placeholder title="AI Study Assistant" phase="Phase 5" description="Ask doubts, generate notes and practice questions. Needs the secure OpenRouter backend." />} />
                 <Route path="mock-tests" element={<Placeholder title="Mock Tests" phase="Phase 7" description="Timed tests with scores and explanations." />} />
                 <Route path="revision" element={<Placeholder title="Quick Revision" phase="Phase 7" description="Short summaries, definitions and key points." related={[
@@ -67,9 +79,17 @@ export default function App() {
                   { to: "/app/planner", label: "Study Planner", icon: CalendarDays },
                 ]} />} />
                 <Route path="planner" element={<Placeholder title="Study Planner" phase="Phase 7" description="A revision schedule built around your exam date." />} />
-                <Route path="bookmarks" element={<Placeholder title="Bookmarks" phase="Phase 3" description="Materials you save will appear here." />} />
+                <Route path="bookmarks" element={<Bookmarks />} />
                 <Route path="subscription" element={<Placeholder title="My Subscription" phase="Phase 8" description="Plan details and payment history, powered by Razorpay." />} />
                 <Route path="settings" element={<Settings />} />
+              </Route>
+              <Route path="/app/reader/:materialId" element={<Reader />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminOverview />} />
+                  <Route path="structure" element={<AdminStructure />} />
+                  <Route path="materials" element={<AdminMaterials />} />
+                </Route>
               </Route>
             </Route>
           </Route>
@@ -77,5 +97,6 @@ export default function App() {
         </>
       )}
     </Routes>
+    </Suspense>
   )
 }

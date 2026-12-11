@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link } from "react-router-dom"
 import {
   Bell, BookMarked, BookOpen, CalendarDays, ClipboardCheck, CreditCard, Home, LayoutDashboard,
-  Library, Search, Settings, Sparkles, User, Zap, type LucideIcon,
+  Library, Search, Settings, ShieldCheck, Sparkles, User, Zap, type LucideIcon,
 } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { useAuth } from "@/features/auth/AuthProvider"
@@ -31,6 +31,8 @@ const bottomItems: Item[] = [
 ]
 
 function Sidebar() {
+  const { isAdmin } = useAuth()
+  const items = isAdmin ? [...sidebarItems, { to: "/admin", label: "Admin", icon: ShieldCheck }] : sidebarItems
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col bg-navy md:flex lg:w-[260px]">
       <div className="flex h-16 items-center justify-center px-4 lg:justify-start lg:px-6">
@@ -40,7 +42,7 @@ function Sidebar() {
         </Link>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4 no-scrollbar" aria-label="Student navigation">
-        {sidebarItems.map(({ to, label, icon: Icon, end }) => (
+        {items.map(({ to, label, icon: Icon, end }: Item) => (
           <NavLink
             key={to}
             to={to}

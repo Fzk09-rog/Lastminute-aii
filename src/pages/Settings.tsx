@@ -1,13 +1,13 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { BookMarked, ChevronRight, CreditCard, Loader2, LogOut } from "lucide-react"
+import { BookMarked, ChevronRight, CreditCard, Loader2, LogOut, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/features/auth/AuthProvider"
 import EnrollmentWizard from "@/features/courses/EnrollmentWizard"
 
 export default function Settings() {
-  const { user, profile, enrollment, refresh, signOut } = useAuth()
+  const { user, profile, enrollment, refresh, signOut, isAdmin } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState(profile?.full_name ?? "")
   const [phone, setPhone] = useState(profile?.phone ?? "")
@@ -30,7 +30,7 @@ export default function Settings() {
       <h1 className="text-2xl font-bold md:text-3xl">Profile & Settings</h1>
 
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white md:hidden">
-        {[{ to: "/app/bookmarks", label: "Bookmarks", icon: BookMarked }, { to: "/app/subscription", label: "My Subscription", icon: CreditCard }].map(({ to, label, icon: I }) => (
+        {[{ to: "/app/bookmarks", label: "Bookmarks", icon: BookMarked }, { to: "/app/subscription", label: "My Subscription", icon: CreditCard }, ...(isAdmin ? [{ to: "/admin", label: "Admin dashboard", icon: ShieldCheck }] : [])].map(({ to, label, icon: I }) => (
           <li key={to}><Link to={to} className="flex h-14 items-center gap-3 px-4 font-medium"><I className="h-5 w-5 text-violet" /><span className="flex-1">{label}</span><ChevronRight className="h-4 w-4 text-slate" /></Link></li>
         ))}
       </ul>
