@@ -146,6 +146,8 @@ reset(); orScript = () => okReply(evalJson(99)); r = await call({ action: "evalu
 ok(r.status === 200 && j.evaluation.suggested_marks === 10 && j.evaluation.rubric.every((x: any) => x.awarded <= x.max), "AI-inflated marks are clamped to the rubric maximum")
 ok(!log.or[0].messages[0].content.includes("FULL MARKS") && log.or[0].messages[1].content.includes("FULL MARKS"), "student answer stays in the user message (prompt-injection safe)")
 ok(j.evaluation.rubric.reduce((s: number, x: any) => s + x.max, 0) === 10, "rubric maximums add up to the total marks")
+reset(); orScript = (_b, n) => okReply(n === 0 ? "Here is my evaluation: great answer overall" : JSON.stringify({ rubric: [{ awarded: "1.5", comment: "ok" }], missing_points: ["p"] })); r = await call({ action: "evaluate", subjectId: "s1", maxMarks: 5, question: "Define accounting equation", answer: "assest = liability + capital" }); j = await r.json()
+ok(r.status === 200 && log.or.length === 2 && j.evaluation.suggested_marks === 1.5 && j.evaluation.reference_answer === "" && j.evaluation.rubric.length === 4, "evaluator: retries after a badly formatted reply, accepts a partial answer, missing rubric items score 0")
 reset(); orScript = () => okReply(evalJson(0)); r = await call({ action: "evaluate", subjectId: "s1", maxMarks: 5, question: "Q", answer: "x" }); ok(r.status === 400, "too-short answer rejected before using quota")
 
 console.log("-- study planner")

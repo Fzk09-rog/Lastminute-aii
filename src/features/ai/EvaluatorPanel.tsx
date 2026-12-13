@@ -81,7 +81,7 @@ export default function EvaluatorPanel({ quota, refreshQuota }: { quota: Quota |
           {result.missing_points.length > 0 && <Card><h3 className="font-semibold">Points you missed</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">{result.missing_points.map((m, i) => <li key={i}>{m}</li>)}</ul></Card>}
           {result.mistakes.length > 0 && <Card><h3 className="font-semibold">Mistakes explained</h3><ul className="mt-2 space-y-3 text-[15px]">{result.mistakes.map((m, i) => <li key={i}><p className="font-medium">{m.what}</p><p className="text-slate">{m.why}</p></li>)}</ul></Card>}
           {result.improvements.length > 0 && <Card><h3 className="font-semibold">How to improve</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">{result.improvements.map((m, i) => <li key={i}>{m}</li>)}</ul></Card>}
-          <Card><h3 className="mb-2 font-semibold">Reference answer</h3><Markdown>{result.reference_answer}</Markdown></Card>
+          {result.reference_answer && <Card><h3 className="mb-2 font-semibold">Reference answer</h3><Markdown>{result.reference_answer}</Markdown></Card>}
         </>
       )}
     </div>
