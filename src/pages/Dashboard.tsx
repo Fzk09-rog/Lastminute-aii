@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, Bookmark, BookOpen, CalendarClock, PlayCircle, Sparkles, Timer } from "lucide-react"
-import { demoExams } from "@/data/demo"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/features/auth/AuthProvider"
 import { useSubjects } from "@/features/courses/useSubjects"
@@ -33,15 +32,21 @@ export default function Dashboard() {
   const { subjects, loading } = useSubjects()
   const [recent, setRecent] = useState<Recent[]>([])
   const [marked, setMarked] = useState<Marked[]>([])
+  const [exams, setExams] = useState<{ id: string; title: string; exam_date: string }[]>([])
 
   useEffect(() => {
     if (!user) return
     supabase.from("study_progress").select("last_page, completed, material:study_materials(id, title, material_type, subject:subjects(name))").eq("user_id", user.id).order("last_opened_at", { ascending: false }).limit(4)
       .then(({ data }) => setRecent(((data ?? []) as unknown as Recent[]).filter((r) => r.material)))
+    const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+    supabase.from("exam_dates").select("id, title, exam_date").eq("user_id", user.id).gte("exam_date", today.toISOString().slice(0, 10)).order("exam_date").limit(4)
+      .then(({ data }) => setExams(data ?? []))
     supabase.from("bookmarks").select("material:study_materials(id, title, subject:subjects(name))").eq("user_id", user.id).order("created_at", { ascending: false }).limit(3)
       .then(({ data }) => setMarked(((data ?? []) as unknown as Marked[]).filter((r) => r.material)))
   }, [user])
 
+  const daysLeft = (d: string) => Math.max(Math.round((new Date(d + "T00:00:00").getTime() - new Date(new Date().toDateString()).getTime()) / 86400000), 0)
+  const nextExam = exams[0]
   const resume = recent.find((r) => !r.completed) ?? recent[0]
 
   return (
@@ -73,11 +78,17 @@ export default function Dashboard() {
 
         <Card className="flex items-center gap-4">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-violet-soft text-violet"><Timer className="h-7 w-7" /></span>
-          <div>
-            <p className="text-sm text-slate">Next exam <span className="rounded bg-bg px-1.5 py-0.5 text-xs">Sample</span></p>
-            <p className="text-3xl font-bold tracking-tight">12 <span className="text-lg font-semibold text-slate">days left</span></p>
-            <p className="text-xs text-slate">Exam dates arrive with the study planner.</p>
-          </div>
+          {nextExam ? (
+            <div className="min-w-0">
+              <p className="truncate text-sm text-slate">Next exam: {nextExam.title}</p>
+              <p className="text-3xl font-bold tracking-tight">{daysLeft(nextExam.exam_date)} <span className="text-lg font-semibold text-slate">{daysLeft(nextExam.exam_date) === 1 ? "day" : "days"} left</span></p>
+            </div>
+          ) : (
+            <div>
+              <p className="font-semibold">No exam date set</p>
+              <Link to="/app/planner" className="text-sm font-medium text-violet hover:underline">Add one in Study Planner</Link>
+            </div>
+          )}
         </Card>
       </div>
 
@@ -142,16 +153,21 @@ export default function Dashboard() {
 
       <div className="grid gap-5 md:gap-6 lg:grid-cols-2">
         <Card>
-          <CardHead title="Upcoming exams" />
-          <ul className="space-y-3">
-            {demoExams.map((e) => (
-              <li key={e.id} className="flex items-center gap-4">
-                <div className="w-12 shrink-0 rounded-xl border border-line bg-bg py-1.5 text-center"><p className="text-[11px] font-medium text-slate">{e.month}</p><p className="text-lg font-bold leading-none">{e.day}</p></div>
-                <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.subject}</p><p className="text-sm text-slate">Sample date</p></div>
-                <CalendarClock className="h-[18px] w-[18px] text-slate" />
-              </li>
-            ))}
-          </ul>
+          <CardHead title="Upcoming exams" to="/app/planner" label="Planner" />
+          {exams.length === 0 ? <p className="text-slate">Your exam dates appear here after you create a study plan.</p> : (
+            <ul className="space-y-3">
+              {exams.map((e) => {
+                const d = new Date(e.exam_date + "T00:00:00")
+                return (
+                  <li key={e.id} className="flex items-center gap-4">
+                    <div className="w-12 shrink-0 rounded-xl border border-line bg-bg py-1.5 text-center"><p className="text-[11px] font-medium text-slate">{d.toLocaleDateString("en-IN", { month: "short" })}</p><p className="text-lg font-bold leading-none">{d.getDate()}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.title}</p><p className="text-sm text-slate">In {daysLeft(e.exam_date)} days</p></div>
+                    <CalendarClock className="h-[18px] w-[18px] text-slate" />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </Card>
         <Link to="/app/ai" className="group flex flex-col justify-between rounded-2xl border border-line bg-violet-soft p-6 transition-shadow hover:shadow-lift">
           <div>

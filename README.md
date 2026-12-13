@@ -2,7 +2,7 @@
 
 AI-powered exam preparation for college students. React + TypeScript + Vite + Tailwind CSS + Supabase.
 
-**Status: Phase 5.** Landing, accounts, onboarding, study library, PDF reader, bookmarks, admin uploads, and AI (doubt solver, notes generator, practice questions, audio playback) through a secure Supabase Edge Function with daily quotas. AI is not yet grounded in uploaded PDFs (Phase 6). No payments, mock tests or planner yet.
+**Status: Phase 7.** Landing, accounts, onboarding, study library, PDF reader, bookmarks, admin uploads, AI doubt solver, notes, practice questions, quick revision sheets, timed mock tests with server-side grading, answer evaluator, study planner with real exam-date countdown, and audio playback. AI is not yet grounded in uploaded PDFs (Phase 6). No payments yet (Phase 8).
 
 - Setup: `docs/SETUP_SUPABASE.md`
 - Deploy: `docs/DEPLOY.md`

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react"
 import { Route, Routes, Link } from "react-router-dom"
-import { CalendarDays, ClipboardCheck, TriangleAlert } from "lucide-react"
+import { TriangleAlert } from "lucide-react"
 import Landing from "@/pages/Landing"
 import Dashboard from "@/pages/Dashboard"
 import Placeholder from "@/pages/Placeholder"
@@ -8,6 +8,10 @@ import Onboarding from "@/pages/Onboarding"
 import Settings from "@/pages/Settings"
 import Courses from "@/pages/Courses"
 import AIAssistant from "@/pages/AIAssistant"
+import MockTests from "@/pages/MockTests"
+import MockTestRunner from "@/pages/MockTestRunner"
+import Planner from "@/pages/Planner"
+import QuickRevision from "@/pages/QuickRevision"
 import Subject from "@/pages/Subject"
 import Library from "@/pages/Library"
 import Bookmarks from "@/pages/Bookmarks"
@@ -75,12 +79,10 @@ export default function App() {
                 <Route path="courses/:subjectId" element={<Subject />} />
                 <Route path="library" element={<Library />} />
                 <Route path="ai" element={<AIAssistant />} />
-                <Route path="mock-tests" element={<Placeholder title="Mock Tests" phase="Phase 7" description="Timed tests with scores and explanations." />} />
-                <Route path="revision" element={<Placeholder title="Quick Revision" phase="Phase 7" description="Short summaries, definitions and key points." related={[
-                  { to: "/app/mock-tests", label: "Mock Tests", icon: ClipboardCheck },
-                  { to: "/app/planner", label: "Study Planner", icon: CalendarDays },
-                ]} />} />
-                <Route path="planner" element={<Placeholder title="Study Planner" phase="Phase 7" description="A revision schedule built around your exam date." />} />
+                <Route path="mock-tests" element={<MockTests />} />
+                <Route path="mock-tests/:testId" element={<MockTestRunner />} />
+                <Route path="revision" element={<QuickRevision />} />
+                <Route path="planner" element={<Planner />} />
                 <Route path="bookmarks" element={<Bookmarks />} />
                 <Route path="subscription" element={<Placeholder title="My Subscription" phase="Phase 8" description="Plan details and payment history, powered by Razorpay." />} />
                 <Route path="settings" element={<Settings />} />

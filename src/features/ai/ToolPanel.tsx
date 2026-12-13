@@ -13,7 +13,7 @@ type Option = { value: string; label: string }
 export default function ToolPanel({
   action, quota, refreshQuota, optionLabel, optionKey, options, extra, noun, cta, banner, showAudio,
 }: {
-  action: "notes" | "questions"; quota: Quota | null; refreshQuota: () => void
+  action: "notes" | "questions" | "revision"; quota: Quota | null; refreshQuota: () => void
   optionLabel: string; optionKey: string; options: Option[]; extra?: "count"; noun: string; cta: string; banner?: string; showAudio?: boolean
 }) {
   const [subjectId, setSubjectId] = useState("")
@@ -46,9 +46,11 @@ export default function ToolPanel({
           <div className="flex flex-wrap items-center justify-between gap-2"><QuotaBadge quota={quota} feature={action} noun={noun} /></div>
           <SubjectChapterPicker subjectId={subjectId} chapterId={chapterId} onSubject={setSubjectId} onChapter={setChapterId} requireSubject />
           <div className={`grid gap-3 ${extra ? "sm:grid-cols-2" : ""}`}>
-            <select aria-label={optionLabel} value={opt} onChange={(e) => setOpt(e.target.value)} className={inputClass}>
-              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            {options.length > 1 && (
+              <select aria-label={optionLabel} value={opt} onChange={(e) => setOpt(e.target.value)} className={inputClass}>
+                {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            )}
             {extra === "count" && (
               <select aria-label="Number of questions" value={count} onChange={(e) => setCount(Number(e.target.value))} className={inputClass}>
                 {[3, 5, 8, 10].map((n) => <option key={n} value={n}>{n} questions</option>)}

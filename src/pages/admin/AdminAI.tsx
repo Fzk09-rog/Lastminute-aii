@@ -7,7 +7,7 @@ import { Card, inputClass } from "@/components/ui/misc"
 type Limits = Record<"free" | "premium", Record<string, number>>
 const FEATURES = [
   ["chat", "AI questions / day"], ["notes", "Notes generations / day"], ["questions", "Question sets / day"],
-  ["mock_test", "Mock tests / day"], ["evaluation", "Answer evaluations / day"],
+  ["revision", "Revision sheets / day"], ["mock_test", "Mock tests / day"], ["evaluation", "Answer evaluations / day"], ["planner", "Study plans / day"],
 ]
 const isFreeId = (m: string) => m.endsWith(":free") || m === "openrouter/free"
 
@@ -18,15 +18,17 @@ export default function AdminAI() {
   const [fallbacks, setFallbacks] = useState("")
   const [allowPaid, setAllowPaid] = useState(false)
   const [limits, setLimits] = useState<Limits | null>(null)
+  const [weeklyFreeMock, setWeeklyFreeMock] = useState<number | "">(1)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [usage, setUsage] = useState<UsageRow[]>([])
 
   useEffect(() => {
-    supabase.from("app_settings").select("key, value").in("key", ["ai_models", "ai_limits"]).then(({ data }) => {
+    supabase.from("app_settings").select("key, value").in("key", ["ai_models", "ai_limits", "ai_limits_weekly"]).then(({ data }) => {
       for (const r of data ?? []) {
         if (r.key === "ai_models") { setPrimary(r.value.primary ?? ""); setFallbacks((r.value.fallbacks ?? []).join("\n")); setAllowPaid(!!r.value.allow_paid) }
         if (r.key === "ai_limits") setLimits(r.value as Limits)
+        if (r.key === "ai_limits_weekly") setWeeklyFreeMock(r.value?.free?.mock_test ?? "")
       }
     })
     const since = new Date(Date.now() - 7 * 86400000).toISOString()
@@ -49,6 +51,7 @@ export default function AdminAI() {
     const { error } = await supabase.from("app_settings").upsert([
       { key: "ai_models", value: { primary: primary.trim(), fallbacks: fbList, allow_paid: allowPaid } },
       { key: "ai_limits", value: limits },
+      { key: "ai_limits_weekly", value: weeklyFreeMock === "" ? {} : { free: { mock_test: weeklyFreeMock } } },
     ], { onConflict: "key" })
     setBusy(false)
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Saved. Changes apply to the next AI request." })
@@ -102,6 +105,10 @@ export default function AdminAI() {
         <Card>
           <h2 className="text-lg font-semibold">Daily limits per student</h2>
           <p className="mt-1 text-sm text-slate">Resets at midnight IST. Admins use the Premium limits.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-bg p-4 text-[15px]">
+            <label htmlFor="wk">Free plan mock tests per <strong>week</strong> (leave empty for no weekly cap):</label>
+            <input id="wk" type="number" min={0} max={50} value={weeklyFreeMock} onChange={(e) => setWeeklyFreeMock(e.target.value === "" ? "" : parseInt(e.target.value, 10))} className="h-11 w-24 rounded-xl border border-line px-3" />
+          </div>
           {limits && (
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[420px] text-left text-[15px]">
