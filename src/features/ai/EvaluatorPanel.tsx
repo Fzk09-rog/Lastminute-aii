@@ -69,7 +69,7 @@ export default function EvaluatorPanel({ quota, refreshQuota }: { quota: Quota |
               <div><p className="font-semibold">Suggested marks</p><p className="text-sm text-slate">Based on accuracy, completeness, structure and examples.</p></div>
             </div>
             <ul className="mt-5 space-y-3">
-              {result.rubric.map((r) => (
+              {result.rubric.filter((r) => r.max > 0).map((r) => (
                 <li key={r.criterion}>
                   <div className="flex justify-between text-sm"><span className="font-medium">{r.criterion}</span><span>{r.awarded} / {r.max}</span></div>
                   <div className="mt-1 h-1.5 rounded-full bg-bg"><div className="h-1.5 rounded-full bg-violet" style={{ width: `${r.max ? (r.awarded / r.max) * 100 : 0}%` }} /></div>

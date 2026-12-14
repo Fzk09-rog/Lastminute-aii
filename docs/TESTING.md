@@ -11,3 +11,9 @@ Note: a headless browser was not available while building, so phone/desktop layo
 
 Phase 7 automated checks (49 in `supabase/functions/ai/function.test-harness.ts`, run with `deno run -A`): helpers (JSON extraction, question validation, option shuffling), the study-plan scheduler (days, hours per day, every chapter covered, mock on last day, warnings), mock test creation (answers never sent to the student, malformed AI output rejected, refund on failure), server-side grading (wrong answer count, out-of-range, other student's test, double submit), evaluator (marks clamped, prompt-injection kept out of system prompt), planner (Premium gating, past dates rejected before quota, tips failure still returns schedule).
 Database checks on PostgreSQL: weekly free mock-test limit, planner premium-only, answer keys unreadable, students cannot write scores or others' exam dates.
+
+Phase 8 automated checks:
+- Database (PostgreSQL): students cannot insert/edit payments or subscriptions, call admin functions, or change plan prices; UTR format enforced; a UTR cannot be reused while live (but can after a rejection); cannot approve twice or approve an unsubmitted payment; approve extends an existing Premium period (30 days -> 30, active + 183 -> 193); revoke removes Premium; audit log written.
+- `payments` function (Deno, simulated): login required, only "notify" exists (no approve), one alert per payment, only for the owner's submitted payment, no email in the message, Telegram outage does not break payments.
+- UPI link builder (Deno): literal @, 2-decimal amount, %20 spaces, no merchant-only parameters, escaping, ID validation.
+Not tested by me: real UPI apps, real Telegram, realtime on your Supabase, phone layouts of the new pages.

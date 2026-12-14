@@ -156,12 +156,16 @@ export default function Dashboard() {
           <CardHead title="Upcoming exams" to="/app/planner" label="Planner" />
           {exams.length === 0 ? <p className="text-slate">Your exam dates appear here after you create a study plan.</p> : (
             <ul className="space-y-3">
-              {exams.map((e) => {
+              {Object.values(exams.reduce<Record<string, { id: string; title: string; exam_date: string; more: number }>>((acc, e) => {
+                if (acc[e.exam_date]) acc[e.exam_date].more += 1
+                else acc[e.exam_date] = { ...e, more: 0 }
+                return acc
+              }, {})).map((e) => {
                 const d = new Date(e.exam_date + "T00:00:00")
                 return (
                   <li key={e.id} className="flex items-center gap-4">
                     <div className="w-12 shrink-0 rounded-xl border border-line bg-bg py-1.5 text-center"><p className="text-[11px] font-medium text-slate">{d.toLocaleDateString("en-IN", { month: "short" })}</p><p className="text-lg font-bold leading-none">{d.getDate()}</p></div>
-                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.title}</p><p className="text-sm text-slate">In {daysLeft(e.exam_date)} days</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.title}{e.more > 0 ? ` +${e.more} more` : ""}</p><p className="text-sm text-slate">In {daysLeft(e.exam_date)} days</p></div>
                     <CalendarClock className="h-[18px] w-[18px] text-slate" />
                   </li>
                 )

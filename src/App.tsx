@@ -3,7 +3,6 @@ import { Route, Routes, Link } from "react-router-dom"
 import { TriangleAlert } from "lucide-react"
 import Landing from "@/pages/Landing"
 import Dashboard from "@/pages/Dashboard"
-import Placeholder from "@/pages/Placeholder"
 import Onboarding from "@/pages/Onboarding"
 import Settings from "@/pages/Settings"
 import Courses from "@/pages/Courses"
@@ -11,6 +10,8 @@ import AIAssistant from "@/pages/AIAssistant"
 import MockTests from "@/pages/MockTests"
 import MockTestRunner from "@/pages/MockTestRunner"
 import Planner from "@/pages/Planner"
+import Subscription from "@/pages/Subscription"
+import PaymentCheckout from "@/pages/PaymentCheckout"
 import QuickRevision from "@/pages/QuickRevision"
 import Subject from "@/pages/Subject"
 import Library from "@/pages/Library"
@@ -21,6 +22,7 @@ const AdminOverview = lazy(() => import("@/pages/admin/AdminOverview"))
 const AdminStructure = lazy(() => import("@/pages/admin/AdminStructure"))
 const AdminMaterials = lazy(() => import("@/pages/admin/AdminMaterials"))
 const AdminAI = lazy(() => import("@/pages/admin/AdminAI"))
+const AdminPayments = lazy(() => import("@/pages/admin/AdminPayments"))
 import StudentLayout from "@/layouts/StudentLayout"
 import { Logo } from "@/components/Logo"
 import { Login, Register, ForgotPassword, ResetPassword } from "@/features/auth/AuthPages"
@@ -84,7 +86,8 @@ export default function App() {
                 <Route path="revision" element={<QuickRevision />} />
                 <Route path="planner" element={<Planner />} />
                 <Route path="bookmarks" element={<Bookmarks />} />
-                <Route path="subscription" element={<Placeholder title="My Subscription" phase="Phase 8" description="Plan details and payment history, powered by Razorpay." />} />
+                <Route path="subscription" element={<Subscription />} />
+                <Route path="subscription/pay/:paymentId" element={<PaymentCheckout />} />
                 <Route path="settings" element={<Settings />} />
               </Route>
               <Route path="/app/reader/:materialId" element={<Reader />} />
@@ -93,6 +96,7 @@ export default function App() {
                   <Route index element={<AdminOverview />} />
                   <Route path="structure" element={<AdminStructure />} />
                   <Route path="materials" element={<AdminMaterials />} />
+                  <Route path="payments" element={<AdminPayments />} />
                   <Route path="ai" element={<AdminAI />} />
                 </Route>
               </Route>
