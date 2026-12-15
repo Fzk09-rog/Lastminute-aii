@@ -69,6 +69,7 @@ returns jsonb language sql stable security definer set search_path = public as $
   select jsonb_build_object(
     'upi_id', coalesce(value ->> 'upi_id', ''),
     'payee_name', coalesce(value ->> 'payee_name', 'LastMinute AI'),
+    'account_holder_name', coalesce(value ->> 'account_holder_name', ''),
     'support_contact', coalesce(value ->> 'support_contact', ''))
   from public.app_settings where key = 'payment_settings' and auth.uid() is not null
 $$;

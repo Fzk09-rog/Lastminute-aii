@@ -13,7 +13,7 @@ type Payment = {
   id: string; status: "awaiting_payment" | "submitted" | "approved" | "rejected" | "cancelled" | "revoked"
   plan_name: string; amount_inr: number; reference: string; utr: string | null; submitted_at: string | null; reject_reason: string | null
 }
-type Info = { upi_id: string; payee_name: string; support_contact: string }
+type Info = { upi_id: string; payee_name: string; account_holder_name?: string; support_contact: string }
 
 const VERIFY_SECONDS = 300   // the 5-minute tracker
 const fmt = (s: number) => `${Math.floor(Math.max(s, 0) / 60)}:${String(Math.max(s, 0) % 60).padStart(2, "0")}`
@@ -196,7 +196,7 @@ export default function PaymentCheckout() {
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-slate">Or pay manually to this UPI ID:</p>
                   <button onClick={() => void copy(info!.upi_id, "upi")} className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-line bg-bg px-3 font-mono text-[15px]"><span className="truncate">{info!.upi_id}</span>{copied === "upi" ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}</button>
-                  <p className="mt-2 text-xs text-slate">Name: {info!.payee_name}. Add <span className="font-mono">{pay.reference}</span> in the payment note if you can.</p>
+                  <p className="mt-2 text-xs text-slate">{info!.account_holder_name ? <>Your UPI app will show the receiver as <strong className="text-ink">{info!.account_holder_name}</strong>. </> : <>Your UPI app will show the bank account holder's name, which may differ from "{info!.payee_name}". </>}This is normal for UPI. Add <span className="font-mono">{pay.reference}</span> in the payment note if you can.</p>
                 </div>
               </div>
               <p className="mt-3 text-xs text-slate">If your app refuses the link, pay by scanning the QR or using the UPI ID above.</p>

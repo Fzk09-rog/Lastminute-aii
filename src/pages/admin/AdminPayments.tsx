@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { BadgeCheck, Copy, Loader2, ShieldAlert, Undo2, XCircle } from "lucide-react"
+import { BadgeCheck, BellRing, Copy, Loader2, ShieldAlert, Undo2, XCircle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { formatINR, isValidUpiId } from "@/lib/upi"
 import { Button } from "@/components/ui/button"
@@ -78,6 +78,9 @@ export default function AdminPayments() {
   const [upi, setUpi] = useState("")
   const [payee, setPayee] = useState("LastMinute AI")
   const [support, setSupport] = useState("")
+  const [holder, setHolder] = useState("")
+  const [testing, setTesting] = useState(false)
+  const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [plans, setPlans] = useState<Plan[]>([])
   const [saving, setSaving] = useState(false)
@@ -97,7 +100,7 @@ export default function AdminPayments() {
   }, [load])
   useEffect(() => {
     supabase.from("app_settings").select("value").eq("key", "payment_settings").maybeSingle().then(({ data }) => {
-      if (data) { setUpi(data.value.upi_id ?? ""); setPayee(data.value.payee_name ?? ""); setSupport(data.value.support_contact ?? "") }
+      if (data) { setUpi(data.value.upi_id ?? ""); setPayee(data.value.payee_name ?? ""); setSupport(data.value.support_contact ?? ""); setHolder(data.value.account_holder_name ?? "") }
     })
     supabase.from("plans").select("id, name, price_inr, duration_days").order("sort_order").then(({ data }) => setPlans(((data ?? []) as Plan[]).map((p) => ({ ...p, price_inr: Number(p.price_inr) }))))
   }, [])
@@ -109,11 +112,27 @@ export default function AdminPayments() {
     if (!payee.trim()) return setMsg({ ok: false, text: "Enter the name shown to students." })
     for (const p of plans) if (!(p.price_inr > 0) || !Number.isInteger(p.duration_days) || p.duration_days < 1) return setMsg({ ok: false, text: "Prices must be above 0 and days at least 1." })
     setSaving(true)
-    const a = await supabase.from("app_settings").upsert({ key: "payment_settings", value: { upi_id: upi.trim(), payee_name: payee.trim(), support_contact: support.trim() } }, { onConflict: "key" })
+    const a = await supabase.from("app_settings").upsert({ key: "payment_settings", value: { upi_id: upi.trim(), payee_name: payee.trim(), account_holder_name: holder.trim(), support_contact: support.trim() } }, { onConflict: "key" })
     const b = await Promise.all(plans.map((p) => supabase.from("plans").update({ price_inr: p.price_inr, duration_days: p.duration_days }).eq("id", p.id)))
     setSaving(false)
     const err = a.error ?? b.find((x) => x.error)?.error
     setMsg(err ? { ok: false, text: err.message } : { ok: true, text: "Saved. New payments will use these details." })
+  }
+
+  async function testAlert() {
+    setTesting(true); setTestMsg(null)
+    const { data, error } = await supabase.functions.invoke("payments", { body: { action: "test_alert" } })
+    setTesting(false)
+    if (error) return setTestMsg({ ok: false, text: "Could not reach the payments function. Check it is deployed with the exact name payments." })
+    const d = data as { sent?: boolean; reason?: string }
+    if (d.sent) return setTestMsg({ ok: true, text: "Sent! Check Telegram. If it arrived, alerts are set up correctly." })
+    const reason = d.reason ?? ""
+    const hint = reason === "missing_secrets" ? "A secret is missing. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Supabase > Edge Functions > Secrets (names must match exactly)."
+      : reason.includes("can't initiate") ? "Open your bot in Telegram and press Start, then try again."
+      : reason.includes("chat not found") ? "TELEGRAM_CHAT_ID is wrong. Get your number from @userinfobot and press Start on your bot."
+      : reason.includes("Unauthorized") || reason.includes("404") ? "TELEGRAM_BOT_TOKEN is wrong. Copy it again from @BotFather."
+      : `Telegram said: ${reason}`
+    setTestMsg({ ok: false, text: hint })
   }
 
   async function revoke(r: Row) {
@@ -131,9 +150,10 @@ export default function AdminPayments() {
         <h2 className="text-lg font-semibold">Where students pay</h2>
         {!upi && <p className="mt-2 flex items-start gap-2 rounded-xl bg-warning/10 px-4 py-3 text-sm text-[#8a6212]"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />Students cannot buy until you add your UPI ID here.</p>}
         <form onSubmit={saveSettings} className="mt-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="upi" className="mb-1.5 block text-sm font-medium">Your UPI ID</label><input id="upi" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@bank" autoCapitalize="none" className={inputClass} /></div>
             <div><label htmlFor="pn" className="mb-1.5 block text-sm font-medium">Name shown to students</label><input id="pn" value={payee} onChange={(e) => setPayee(e.target.value)} className={inputClass} /></div>
+            <div><label htmlFor="ah" className="mb-1.5 block text-sm font-medium">Name students will see in their UPI app</label><input id="ah" value={holder} onChange={(e) => setHolder(e.target.value)} placeholder="Your bank account holder name" className={inputClass} /></div>
             <div><label htmlFor="sp" className="mb-1.5 block text-sm font-medium">Support contact</label><input id="sp" value={support} onChange={(e) => setSupport(e.target.value)} placeholder="email or WhatsApp number" className={inputClass} /></div>
           </div>
           {plans.length > 0 && (
@@ -150,6 +170,11 @@ export default function AdminPayments() {
           {msg && <p role="status" className={`rounded-xl border px-4 py-3 text-sm ${msg.ok ? "border-success/30 bg-success/10 text-success" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</p>}
           <Button type="submit" disabled={saving}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Save</Button>
         </form>
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-sm text-slate">Phone alerts: send a test message to your Telegram to check the setup.</p>
+          <Button variant="secondary" className="mt-3" onClick={() => void testAlert()} disabled={testing}>{testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}Send test alert</Button>
+          {testMsg && <p role="status" className={`mt-3 rounded-xl border px-4 py-3 text-sm ${testMsg.ok ? "border-success/30 bg-success/10 text-success" : "border-red-200 bg-red-50 text-red-700"}`}>{testMsg.text}</p>}
+        </div>
       </Card>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
