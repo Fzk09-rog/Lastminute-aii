@@ -23,6 +23,12 @@ const AdminStructure = lazy(() => import("@/pages/admin/AdminStructure"))
 const AdminMaterials = lazy(() => import("@/pages/admin/AdminMaterials"))
 const AdminAI = lazy(() => import("@/pages/admin/AdminAI"))
 const AdminPayments = lazy(() => import("@/pages/admin/AdminPayments"))
+const AdminAcademics = lazy(() => import("@/pages/admin/AdminAcademics"))
+const AdminStudents = lazy(() => import("@/pages/admin/AdminStudents"))
+const AdminSubscriptions = lazy(() => import("@/pages/admin/AdminSubscriptions"))
+const AdminAnnouncements = lazy(() => import("@/pages/admin/AdminAnnouncements"))
+const AdminQuestions = lazy(() => import("@/pages/admin/AdminQuestions"))
+const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"))
 import StudentLayout from "@/layouts/StudentLayout"
 import { Logo } from "@/components/Logo"
 import { Login, Register, ForgotPassword, ResetPassword } from "@/features/auth/AuthPages"
@@ -96,6 +102,12 @@ export default function App() {
                   <Route index element={<AdminOverview />} />
                   <Route path="structure" element={<AdminStructure />} />
                   <Route path="materials" element={<AdminMaterials />} />
+                  <Route path="academics" element={<AdminAcademics />} />
+                  <Route path="questions" element={<AdminQuestions />} />
+                  <Route path="students" element={<AdminStudents />} />
+                  <Route path="subscriptions" element={<AdminSubscriptions />} />
+                  <Route path="announcements" element={<AdminAnnouncements />} />
+                  <Route path="settings" element={<AdminSettings />} />
                   <Route path="payments" element={<AdminPayments />} />
                   <Route path="ai" element={<AdminAI />} />
                 </Route>

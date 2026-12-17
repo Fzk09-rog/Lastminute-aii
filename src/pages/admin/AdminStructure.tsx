@@ -18,6 +18,7 @@ export default function AdminStructure() {
   const [name, setName] = useState("")
   const [code, setCode] = useState("")
   const [chTitle, setChTitle] = useState("")
+  const [bulk, setBulk] = useState("")
   const [msg, setMsg] = useState("")
 
   const loadSubjects = useCallback(async () => {
@@ -49,6 +50,18 @@ export default function AdminStructure() {
     const { error } = await supabase.from("chapters").insert({ subject_id: open, number: next, title: chTitle.trim() })
     if (error) return setMsg(error.message)
     setChTitle("")
+    void loadChapters(open)
+  }
+  async function addMany(e: FormEvent) {
+    e.preventDefault()
+    setMsg("")
+    const titles = bulk.split("\n").map((t) => t.replace(/^\s*(chapter\s*)?\d+[.):-]?\s*/i, "").trim()).filter(Boolean).slice(0, 60)
+    if (titles.length === 0) return
+    const list = chapters[open] ?? []
+    const start = (list.length ? Math.max(...list.map((c) => c.number)) : 0) + 1
+    const { error } = await supabase.from("chapters").insert(titles.map((t, i) => ({ subject_id: open, number: start + i, title: t.slice(0, 200) })))
+    if (error) return setMsg(error.message)
+    setBulk("")
     void loadChapters(open)
   }
   async function delChapter(id: string) {
@@ -104,6 +117,13 @@ export default function AdminStructure() {
                         <input required value={chTitle} onChange={(e) => setChTitle(e.target.value)} placeholder="New chapter title" aria-label="Chapter title" className={inputClass} />
                         <Button type="submit" variant="secondary" size="lg"><Plus className="h-4 w-4" />Add</Button>
                       </form>
+                      <details className="mt-3">
+                        <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium text-violet">Add many chapters at once</summary>
+                        <form onSubmit={addMany} className="mt-2 space-y-2">
+                          <textarea value={bulk} onChange={(e) => setBulk(e.target.value)} rows={5} placeholder={"One chapter per line, for example:\nIntroduction to Accounting\nJournal and Ledger\nTrial Balance"} aria-label="Chapter titles, one per line" className={`${inputClass} h-auto py-3`} />
+                          <Button type="submit" variant="secondary">Add these chapters</Button>
+                        </form>
+                      </details>
                     </div>
                   )}
                 </Card>

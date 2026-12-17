@@ -17,3 +17,8 @@ Phase 8 automated checks:
 - `payments` function (Deno, simulated): login required, only "notify" exists (no approve), one alert per payment, only for the owner's submitted payment, no email in the message, Telegram outage does not break payments.
 - UPI link builder (Deno): literal @, 2-decimal amount, %20 spaces, no merchant-only parameters, escaping, ID validation.
 Not tested by me: real UPI apps, real Telegram, realtime on your Supabase, phone layouts of the new pages.
+
+Phase 4 automated checks (see `tests/`):
+- `db_admin_content.sql` (PostgreSQL): announcements shown only to the right audience and only while live; students cannot post; Premium answers hidden from free students; drafts invisible; bulk import accepts good rows and reports bad ones without leaving partial data; structure generator is repeatable; courses with enrolled students cannot be deleted; students cannot call any admin function (list students, grant/cancel Premium, stats, audit, admins, import, generate).
+- `questionCsv.test.ts` (Deno): the template is valid; quotes, commas, multi-line cells, lowercase letters, headers; bad rows reported with line numbers.
+Not tested by me: the new admin screens in a browser, the bell on a phone, CSV import with a real Excel file.

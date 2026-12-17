@@ -1,15 +1,21 @@
 import { NavLink, Outlet, Link } from "react-router-dom"
 import { usePendingPayments } from "@/features/admin/usePendingPayments"
-import { ArrowLeft, FileUp, IndianRupee, LayoutDashboard, ListTree, Sparkles } from "lucide-react"
+import { ArrowLeft, FileUp, HelpCircle, IndianRupee, LayoutDashboard, ListTree, Megaphone, School, Settings, Sparkles, Users, Wallet } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { cn } from "@/lib/utils"
 
 const items = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
+  { to: "/admin/academics", label: "Academic structure", icon: School },
   { to: "/admin/structure", label: "Subjects & chapters", icon: ListTree },
-  { to: "/admin/materials", label: "Study materials", icon: FileUp },
+  { to: "/admin/materials", label: "Materials & papers", icon: FileUp },
+  { to: "/admin/questions", label: "Questions", icon: HelpCircle },
+  { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/admin/subscriptions", label: "Subscriptions", icon: Wallet },
   { to: "/admin/payments", label: "Payments", icon: IndianRupee },
+  { to: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { to: "/admin/ai", label: "AI settings & usage", icon: Sparkles },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
 export default function AdminLayout() {

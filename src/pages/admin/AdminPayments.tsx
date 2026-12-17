@@ -129,6 +129,7 @@ export default function AdminPayments() {
     const reason = d.reason ?? ""
     const hint = reason === "missing_secrets" ? "A secret is missing. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Supabase > Edge Functions > Secrets (names must match exactly)."
       : reason.includes("can't initiate") ? "Open your bot in Telegram and press Start, then try again."
+      : reason.includes("send messages to the bot") ? "TELEGRAM_CHAT_ID is the BOT's number. It must be YOUR personal number: open @userinfobot in Telegram, press Start, and copy the Id it shows. Do not use the digits from the bot token."
       : reason.includes("chat not found") ? "TELEGRAM_CHAT_ID is wrong. Get your number from @userinfobot and press Start on your bot."
       : reason.includes("Unauthorized") || reason.includes("404") ? "TELEGRAM_BOT_TOKEN is wrong. Copy it again from @BotFather."
       : `Telegram said: ${reason}`

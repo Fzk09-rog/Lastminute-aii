@@ -1,10 +1,11 @@
 import { NavLink, Outlet, Link } from "react-router-dom"
 import {
-  Bell, BookMarked, BookOpen, CalendarDays, ClipboardCheck, CreditCard, Home, LayoutDashboard,
+  BookMarked, BookOpen, CalendarDays, ClipboardCheck, CreditCard, Home, LayoutDashboard,
   Library, Search, Settings, ShieldCheck, Sparkles, User, Zap, type LucideIcon,
 } from "lucide-react"
 import { Logo } from "@/components/Logo"
 import { useAuth } from "@/features/auth/AuthProvider"
+import AnnouncementsBell from "@/features/announcements/AnnouncementsBell"
 import { cn } from "@/lib/utils"
 
 type Item = { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -79,9 +80,7 @@ function TopBar() {
         <Logo />
         <div className="flex items-center gap-1">
           <button className="grid h-11 w-11 place-items-center rounded-xl hover:bg-violet-soft" aria-label="Search"><Search className="h-5 w-5" /></button>
-          <button className="relative grid h-11 w-11 place-items-center rounded-xl hover:bg-violet-soft" aria-label="Notifications">
-            <Bell className="h-5 w-5" /><span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-violet" />
-          </button>
+          <AnnouncementsBell variant="mobile" />
         </div>
       </div>
       {/* Tablet and desktop */}
@@ -95,9 +94,7 @@ function TopBar() {
           />
         </label>
         <div className="ml-auto flex items-center gap-3">
-          <button className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-white hover:bg-violet-soft" aria-label="Notifications">
-            <Bell className="h-5 w-5" /><span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-violet" />
-          </button>
+          <AnnouncementsBell variant="desktop" />
           <div className="flex items-center gap-3 rounded-xl border border-line bg-white py-1.5 pl-1.5 pr-4">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-navy text-sm font-semibold text-white">{initial}</span>
             <div className="hidden leading-tight xl:block">

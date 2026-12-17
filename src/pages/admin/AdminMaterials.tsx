@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
+import { Link, useSearchParams } from "react-router-dom"
 import { Loader2, Trash2, Upload } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import SemesterPicker from "@/features/admin/SemesterPicker"
@@ -21,7 +22,9 @@ export default function AdminMaterials() {
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [subjectId, setSubjectId] = useState("")
   const [chapterId, setChapterId] = useState("")
-  const [type, setType] = useState("complete_notes")
+  const [params] = useSearchParams()
+  const [type, setType] = useState(() => (typeOrder as string[]).includes(params.get("type") ?? "") ? (params.get("type") as string) : "complete_notes")
+  useEffect(() => { const t = params.get("type"); if (t && (typeOrder as string[]).includes(t)) setType(t) }, [params])
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [premium, setPremium] = useState(false)
@@ -91,7 +94,13 @@ export default function AdminMaterials() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold md:text-3xl">Study materials</h1>
+      <h1 className="text-2xl font-bold md:text-3xl">Materials &amp; papers</h1>
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span className="text-slate">Quick start:</span>
+        <Link to="/admin/materials?type=previous_paper" className="font-medium text-violet underline">Previous year papers</Link>
+        <Link to="/admin/materials?type=model_paper" className="font-medium text-violet underline">Model papers</Link>
+        <Link to="/admin/materials?type=complete_notes" className="font-medium text-violet underline">Notes</Link>
+      </div>
 
       <Card>
         <h2 className="text-lg font-semibold">Upload a PDF</h2>
