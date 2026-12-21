@@ -8,7 +8,10 @@ let handler!: (r: Request) => Promise<Response>
 Deno.serve = (h: any) => { handler = h; return {} as any }
 
 const store: any = { tests: {} as any, keys: {} as any, attempts: {} as any, examDates: [] as any[], plans: [] as any[] }
-const log: any = { or: [] as any[], usagePatch: [] as any[], usageDelete: 0, msgInserts: [] as any[], reserved: 0 }
+const log: any = { or: [] as any[], calls: [] as any[], usagePatch: [] as any[], usageDelete: 0, msgInserts: [] as any[], reserved: 0 }
+let chainValue: any = null; let roleIsAdmin = false; let providerColumnMissing = false
+const hostScript: Record<string, (b: any, n: number) => Response> = {}; const hostN: Record<string, number> = {}
+const AI_HOSTS = ["openrouter.ai", "api.groq.com", "integrate.api.nvidia.com", "generativelanguage.googleapis.com", "api.cerebras.ai", "api.mistral.ai"]
 let reserveMode: "ok" | "limit" | "premium_only" | "week" = "ok"
 let orScript: ((b: any, n: number) => Response) | null = null
 let orN = 0
@@ -21,8 +24,9 @@ const okReply = (text: string) => J({ model: "m", choices: [{ message: { content
 globalThis.fetch = async (input: any, init?: any) => {
   const req = new Request(input, init)
   const u = new URL(req.url)
-  if (u.host === "openrouter.ai") {
-    const b = await req.json(); log.or.push(b)
+  if (AI_HOSTS.includes(u.host)) {
+    const b = await req.json(); log.or.push(b); log.calls.push({ host: u.host, path: u.pathname, auth: req.headers.get("authorization"), body: b })
+    if (hostScript[u.host]) return hostScript[u.host](b, hostN[u.host] = (hostN[u.host] ?? -1) + 1)
     if (orScript) return orScript(b, orN++)
     return okReply("Depreciation spreads cost over useful life.")
   }
@@ -40,14 +44,19 @@ globalThis.fetch = async (input: any, init?: any) => {
     return J({ allowed: false, reason: "limit", used: 5, limit: 5, tier: "free", period: "day" })
   }
   if (t === "enrollments") return J({ university: { name: "Demo University" }, course: { name: "B.Com" }, semester: { name: "Semester 3" } })
-  if (t === "app_settings") return J({ key: "ai_models", value: { primary: "openrouter/free", fallbacks: ["google/gemma-4-31b-it:free", "openai/gpt-4o"], allow_paid: false } })
+  if (t === "app_settings") return J([{ key: "ai_models", value: { primary: "openrouter/free", fallbacks: ["google/gemma-4-31b-it:free", "openai/gpt-4o"], allow_paid: false } }, ...(chainValue ? [{ key: "ai_chain", value: chainValue }] : [])])
+  if (t === "user_roles") return roleIsAdmin ? J({ role: "admin" }) : J({ code: "PGRST116" }, 406)
   if (t === "subjects") return u.searchParams.get("id")?.startsWith("in.") ? J([{ id: "s1", name: "Financial Accounting" }, { id: "s2", name: "Cost Accounting" }]) : J({ name: "Financial Accounting" })
   if (t === "chapters") return u.searchParams.get("subject_id")?.startsWith("in.")
     ? J([1, 2, 3, 4].flatMap((n) => [{ id: `c${n}`, subject_id: "s1", title: `FA Ch ${n}`, number: n }, { id: `d${n}`, subject_id: "s2", title: `CA Ch ${n}`, number: n }]))
     : J({ title: "Demo Chapter 1" })
   if (t === "ai_conversations") return m === "POST" ? J({ id: "c1" }, 201) : new Response(null, { status: 204 })
   if (t === "ai_messages") { if (m === "POST") { log.msgInserts.push(await req.json()); return new Response(null, { status: 201 }) } return J([]) }
-  if (t === "ai_usage") { if (m === "PATCH") log.usagePatch.push(await req.json()); if (m === "DELETE") log.usageDelete++; return new Response(null, { status: 204 }) }
+  if (t === "ai_usage") {
+    if (m === "PATCH") { const b = await req.json(); if (providerColumnMissing && "provider" in b) return J({ message: "column provider does not exist" }, 400); log.usagePatch.push(b) }
+    if (m === "DELETE") log.usageDelete++
+    return new Response(null, { status: 204 })
+  }
   if (t === "mock_tests") {
     if (m === "POST") { const b = await req.json(); store.tests["t1"] = { ...b, id: "t1", created_at: new Date().toISOString() }; return J({ id: "t1" }, 201) }
     if (m === "GET") { const id = u.searchParams.get("id")?.replace("eq.", "") ?? ""; const x = store.tests[id]; return x ? J(x) : J({ message: "none", code: "PGRST116" }, 406) }
@@ -71,7 +80,7 @@ const mod: any = await import("file:///home/claude/lastminute-ai/supabase/functi
 const call = (body: unknown, token = "good") => handler(new Request("http://f/ai", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) }))
 let fails = 0
 const ok = (c: boolean, m: string) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++ }
-const reset = () => { log.or = []; log.usagePatch = []; log.usageDelete = 0; log.msgInserts = []; log.reserved = 0; orScript = null; orN = 0; reserveMode = "ok" }
+const reset = () => { mod.resetCooldowns(); log.calls = []; for (const k of Object.keys(hostScript)) delete hostScript[k]; for (const k of Object.keys(hostN)) delete hostN[k]; chainValue = null; roleIsAdmin = false; providerColumnMissing = false; log.or = []; log.usagePatch = []; log.usageDelete = 0; log.msgInserts = []; log.reserved = 0; orScript = null; orN = 0; reserveMode = "ok" }
 const future = (days: number) => new Date(Date.now() + 5.5 * 3600_000 + days * 86400_000).toISOString().slice(0, 10)
 
 // ---------- unit tests: pure helpers ----------
@@ -161,6 +170,74 @@ ok(store.examDates.length === 2 && store.examDates[0].exam_date === future(14), 
 ok(j.plan.days.flatMap((d: any) => d.items).some((i: any) => i.chapter === "FA Ch 1") && !j.plan.days.flatMap((d: any) => d.items).some((i: any) => i.chapter === "FA Ch 4"), "only the chosen chapters are scheduled")
 reset(); store.examDates = []; orScript = () => J({ error: "down" }, 429); r = await call({ action: "planner", examDate: future(7), hoursPerDay: 2, subjects: [{ subjectId: "s1", chapterIds: ["c1"] }] }); j = await r.json()
 ok(r.status === 200 && j.plan.days.length === 7 && j.tips === "" && log.usageDelete === 1, "AI down: schedule STILL works, tips empty, use refunded")
+
+console.log("-- several AI providers")
+Deno.env.set("GROQ_API_KEY", "gk-test"); Deno.env.set("NVIDIA_API_KEY", "nv-test"); Deno.env.set("CEREBRAS_API_KEY", "ce-test"); Deno.env.delete("GEMINI_API_KEY"); Deno.env.delete("MISTRAL_API_KEY")
+const R = (provider: string, model: string, extra: any = {}) => ({ provider, model, enabled: true, tier: "free", ...extra })
+reset(); chainValue = { allow_paid: false, routes: [R("groq", "llama-3.3-70b-versatile"), R("nvidia", "meta/llama-3.3-70b-instruct"), R("gemini", "gemini-2.5-flash"), R("openrouter", "openrouter/free")] }
+hostScript["api.groq.com"] = () => J({ error: { message: "rate limit" } }, 429)
+hostScript["integrate.api.nvidia.com"] = (b) => okReply("Answer from NVIDIA")
+r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 200 && j.text === "Answer from NVIDIA", "Groq is rate-limited, so NVIDIA answers (fallback across providers)")
+ok(log.calls.map((c: any) => c.host).join(",") === "api.groq.com,integrate.api.nvidia.com", "order tried: Groq, then NVIDIA; Gemini skipped (no key); OpenRouter not needed")
+ok(log.calls[0].auth === "Bearer gk-test" && log.calls[1].auth === "Bearer nv-test", "each provider gets its OWN key")
+ok(log.calls[0].path === "/openai/v1/chat/completions" && log.calls[1].path === "/v1/chat/completions", "each provider gets the right web address")
+ok(!("reasoning" in log.calls[0].body) && !("reasoning" in log.calls[1].body) && log.calls[1].body.model === "meta/llama-3.3-70b-instruct", "non-OpenRouter providers get a plain request with their own model name")
+ok(log.usagePatch.at(-1).provider === "nvidia", "usage records which provider answered")
+// cooldown: the next request goes to the healthy provider first
+log.calls = []; log.or = []
+r = await call({ action: "chat", message: "again" }); j = await r.json()
+ok(r.status === 200 && log.calls[0].host === "integrate.api.nvidia.com" && log.calls.length === 1, "a provider that just failed is tried last: next request goes straight to NVIDIA")
+// everything fails
+reset(); chainValue = { routes: [R("groq", "m1"), R("nvidia", "m2")] }
+hostScript["api.groq.com"] = () => J({}, 500); hostScript["integrate.api.nvidia.com"] = () => J({}, 502)
+r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 502 && log.usageDelete === 1, "all providers down: friendly 502 and the daily use is refunded")
+// bad key skips the provider, other models of that provider included
+reset(); chainValue = { routes: [R("groq", "m1"), R("groq", "m2"), R("nvidia", "m3")] }
+hostScript["api.groq.com"] = () => J({ error: "bad key" }, 401); hostScript["integrate.api.nvidia.com"] = () => okReply("nv ok")
+r = await call({ action: "chat", message: "hi" }); log.calls = []
+r = await call({ action: "chat", message: "again" })
+ok(r.status === 200 && log.calls.length === 1 && log.calls[0].host === "integrate.api.nvidia.com", "a rejected key sidelines that provider (all its models) for a few minutes")
+// switched off / paid / OpenRouter safety net / no key
+reset(); chainValue = { allow_paid: false, routes: [R("groq", "m1", { enabled: false }), R("cerebras", "m-paid", { tier: "paid" }), R("openrouter", "openai/gpt-4o"), R("nvidia", "m-free")] }
+hostScript["integrate.api.nvidia.com"] = () => okReply("only the free one")
+r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 200 && log.calls.length === 1 && log.calls[0].host === "integrate.api.nvidia.com", "switched-off, PAID and non-free OpenRouter routes are never called")
+reset(); chainValue = { allow_paid: true, routes: [R("cerebras", "m-paid", { tier: "paid" }), R("nvidia", "m-free")] }
+hostScript["api.cerebras.ai"] = () => okReply("paid answer")
+r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(j.text === "paid answer" && log.calls[0].host === "api.cerebras.ai", "a paid route is used only after the admin allows paid models")
+reset(); chainValue = { routes: [R("gemini", "gemini-2.5-flash"), R("mistral", "mistral-small-latest")] }
+r = await call({ action: "chat", message: "hi" }); j = await r.json()
+ok(r.status === 503 && log.reserved === 0 && log.calls.length === 0, "no provider has a key: clear message, and no daily use is spent")
+// JSON features retry on the same non-OpenRouter model
+reset(); chainValue = { routes: [R("groq", "llama")] }
+hostScript["api.groq.com"] = (_b, n) => okReply(n === 0 ? "sorry, no JSON here" : good(5))
+r = await call({ action: "mock_create", subjectId: "s1", count: 5 }); j = await r.json()
+ok(r.status === 200 && log.calls.length === 2 && log.calls.every((c: any) => c.host === "api.groq.com"), "a badly formatted test is retried once on the same provider")
+// usage logging still works before the new SQL step has been run
+reset(); providerColumnMissing = true
+r = await call({ action: "chat", message: "hi" })
+ok(r.status === 200 && log.usagePatch.length === 1 && !("provider" in log.usagePatch[0]), "works even if the provider column does not exist yet")
+
+console.log("-- admin provider tools")
+reset(); r = await call({ action: "provider_status" }); ok(r.status === 403, "a student cannot see provider status")
+r = await call({ action: "provider_test", provider: "groq", model: "m" }); ok(r.status === 403 && log.calls.length === 0, "a student cannot run a provider test")
+roleIsAdmin = true
+j = await (await call({ action: "provider_status" })).json()
+const flags = Object.fromEntries(j.providers.map((p: any) => [p.id, p.configured]))
+ok(j.providers.length === 6 && flags.groq === true && flags.nvidia === true && flags.gemini === false && flags.mistral === false && flags.openrouter === true, "admin sees which of the 6 providers have a key")
+ok(!JSON.stringify(j).includes("gk-test") && !JSON.stringify(j).includes("nv-test") && !JSON.stringify(j).includes("sk-test"), "the response never contains a key")
+hostScript["api.groq.com"] = () => okReply("OK")
+j = await (await call({ action: "provider_test", provider: "groq", model: "llama-3.3-70b-versatile" })).json()
+ok(j.ok === true && typeof j.ms === "number" && log.calls.at(-1).auth === "Bearer gk-test" && log.reserved === 0, "test button: works, shows the time, uses no student quota")
+hostScript["integrate.api.nvidia.com"] = () => J({ error: { message: "Function not found for account" } }, 404)
+j = await (await call({ action: "provider_test", provider: "nvidia", model: "bad/model" })).json()
+ok(j.ok === false && j.reason.includes("404") && j.reason.includes("Function not found"), "test button: a wrong model name shows the provider's own reason")
+j = await (await call({ action: "provider_test", provider: "gemini", model: "gemini-2.5-flash" })).json()
+ok(j.ok === false && j.reason.includes("GEMINI_API_KEY"), "test button: a missing key tells you the exact secret name to add")
+r = await call({ action: "provider_test", provider: "nope", model: "x" }); ok(r.status === 400, "unknown provider rejected")
 
 console.log("-- validation")
 r = await call({ action: "hack" }); ok(r.status === 400, "unknown action rejected")
