@@ -26,7 +26,7 @@ do $$ declare n int; begin update payments set amount_inr = 1, status='approved'
 select pg_temp.expect_fail($$insert into subscriptions(user_id,plan,current_period_end) values ('22222222-2222-2222-2222-222222222222','x', now()+interval '999 days')$$, 'student cannot create own subscription');
 select pg_temp.expect_fail($$select admin_approve_payment((select id from payments where status='awaiting_payment' limit 1))$$, 'student cannot call admin approve');
 select pg_temp.expect_fail($$select admin_list_payments()$$, 'student cannot list all payments');
-select pg_temp.expect_fail($$update plans set price_inr = 1$$ , 'student cannot change prices');
+do $$ declare n int; begin update plans set price_inr = 1; get diagnostics n = row_count; if n = 0 then raise notice 'GOOD  student cannot change prices (0 rows changed)'; else raise notice 'BAD   student changed % plan rows', n; end if; end $$;
 -- UTR validation
 select pg_temp.expect_fail(format($$select submit_payment_proof(%L,'12345')$$, (select j->>'id' from r2)), 'short UTR rejected');
 select pg_temp.expect_fail(format($$select submit_payment_proof(%L,'abcdefghijkl')$$, (select j->>'id' from r2)), 'non-numeric UTR rejected');
