@@ -25,3 +25,10 @@ Cautions
 - Some free tiers may use prompts to improve products (Gemini, Mistral free plan). Say so in your privacy policy.
 - "Free tier" stays free only if you do NOT add billing to that provider account.
 - Different models give different quality. Check mock tests and the evaluator after changing the order.
+
+## Finding current model names (Find models)
+Free model names are retired and renamed often (for example Groq returned 404 and NVIDIA returned 410 "end of life" for older Llama names). Do not guess names.
+1. Supabase > Edge Functions > Deploy a new function > name it exactly `ai-models` > paste `supabase/functions/ai-models/index.ts` > Deploy. (It is separate from `ai`, so it cannot break student AI.)
+2. Upload the website to GitHub.
+3. Admin > AI settings & usage: on a route press **Find models**, click the model box and type to search, or press **Suggest one**, then **Test**, then Save.
+Manual alternative: Groq lists models at console.groq.com/docs/models and NVIDIA at build.nvidia.com/models.
