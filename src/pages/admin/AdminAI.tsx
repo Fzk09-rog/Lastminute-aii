@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { ArrowDown, ArrowUp, CheckCircle2, Loader2, Plus, PlugZap, Trash2, XCircle } from "lucide-react"
+import { ArrowDown, ArrowUp, CheckCircle2, Loader2, Plus, PlugZap, Search, Sparkles, Trash2, XCircle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
-import { PROVIDER_IDS, PROVIDER_INFO } from "@/features/ai/providers"
+import { PROVIDER_IDS, PROVIDER_INFO, suggestModel } from "@/features/ai/providers"
 import { Button } from "@/components/ui/button"
 import { Card, inputClass } from "@/components/ui/misc"
 import { cn } from "@/lib/utils"
@@ -10,6 +10,7 @@ type Limits = Record<"free" | "premium", Record<string, number>>
 type Route = { provider: string; model: string; enabled: boolean; tier: "free" | "paid" }
 type ProviderStatus = { id: string; label: string; secret: string; configured: boolean }
 type Test = { busy: boolean; ok?: boolean; text?: string }
+type ModelList = { busy?: boolean; models?: string[]; total?: number; error?: string }
 
 const FEATURES = [
   ["chat", "AI questions / day"], ["notes", "Notes generations / day"], ["questions", "Question sets / day"],
@@ -24,6 +25,8 @@ export default function AdminAI() {
   const [status, setStatus] = useState<ProviderStatus[] | null>(null)
   const [statusError, setStatusError] = useState("")
   const [tests, setTests] = useState<Record<number, Test>>({})
+  const [lists, setLists] = useState<Record<string, ModelList>>({})
+  const [showAll, setShowAll] = useState(false)
   const [limits, setLimits] = useState<Limits | null>(null)
   const [weeklyFreeMock, setWeeklyFreeMock] = useState<number | "">(1)
   const [busy, setBusy] = useState(false)
@@ -62,7 +65,7 @@ export default function AdminAI() {
   const configured = (id: string) => status?.find((p) => p.id === id)?.configured
   const setRoute = (i: number, patch: Partial<Route>) => setRoutes((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)))
   const move = (i: number, d: -1 | 1) => setRoutes((rs) => { const n = [...rs]; const j = i + d; if (j < 0 || j >= n.length) return rs; [n[i], n[j]] = [n[j], n[i]]; return n })
-  const addRoute = () => setRoutes((rs) => [...rs, { provider: "groq", model: PROVIDER_INFO.groq.suggested, enabled: false, tier: "free" }])
+  const addRoute = () => setRoutes((rs) => [...rs, { provider: "groq", model: "", enabled: false, tier: "free" }])
 
   async function test(i: number) {
     const r = routes[i]
@@ -72,12 +75,26 @@ export default function AdminAI() {
     setTests((t) => ({ ...t, [i]: { busy: false, ok: !!data.ok, text: data.ok ? `Working. Replied in ${(data.ms / 1000).toFixed(1)} s.` : data.reason ?? "Failed." } }))
   }
 
+  async function findModels(provider: string) {
+    setLists((l) => ({ ...l, [provider]: { busy: true } }))
+    const { data, error } = await supabase.functions.invoke("ai-models", { body: { provider, all: showAll } })
+    if (error || !data) return setLists((l) => ({ ...l, [provider]: { error: "Could not reach the model finder. Deploy the ai-models function (see the setup notes)." } }))
+    if (!data.ok) return setLists((l) => ({ ...l, [provider]: { error: data.reason ?? "Failed." } }))
+    setLists((l) => ({ ...l, [provider]: { models: data.models as string[], total: data.total as number } }))
+  }
+  function suggest(i: number) {
+    const r = routes[i]
+    const m = suggestModel(r.provider, lists[r.provider]?.models ?? [])
+    if (m) { setRoute(i, { model: m }); setTests((t) => { const n = { ...t }; delete n[i]; return n }) }
+    else setTests((t) => ({ ...t, [i]: { busy: false, ok: false, text: "No clear favourite in this list. Type to search and choose one yourself." } }))
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!limits) return
     setMsg(null)
     if (routes.length === 0 || routes.length > 20) return setMsg({ ok: false, text: "Keep between 1 and 20 routes." })
-    if (routes.some((r) => !r.model.trim() || r.model.length > 120)) return setMsg({ ok: false, text: "Every route needs a model name." })
+    if (routes.some((r) => (r.enabled && !r.model.trim()) || r.model.length > 120)) return setMsg({ ok: false, text: "Every switched-on route needs a model name. Use Find models to choose one." })
     if (!routes.some((r) => r.enabled)) return setMsg({ ok: false, text: "Switch at least one route on." })
     for (const t of ["free", "premium"] as const) for (const [f] of FEATURES) {
       const n = limits[t][f]
@@ -163,7 +180,18 @@ export default function AdminAI() {
                     <select aria-label="Free or paid" value={r.tier} onChange={(e) => setRoute(i, { tier: e.target.value as "free" | "paid" })} className="h-11 rounded-xl border border-line bg-white px-3 text-[15px]"><option value="free">Free tier</option><option value="paid">Paid</option></select>
                     {noKey && <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-medium text-[#8a6212]">No key, will be skipped</span>}
                   </div>
-                  <input value={r.model} onChange={(e) => setRoute(i, { model: e.target.value })} aria-label="Model name" placeholder={PROVIDER_INFO[r.provider]?.suggested} maxLength={120} className={`${inputClass} mt-2 font-mono text-[14px]`} />
+                  <input value={r.model} onChange={(e) => setRoute(i, { model: e.target.value })} list={`models-${r.provider}`} aria-label="Model name" placeholder={PROVIDER_INFO[r.provider]?.suggested} maxLength={120} className={`${inputClass} mt-2 font-mono text-[14px]`} />
+                  {(() => {
+                    const L = lists[r.provider]
+                    return (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <Button type="button" size="sm" variant="secondary" disabled={L?.busy} onClick={() => void findModels(r.provider)}>{L?.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Find models</Button>
+                        {L?.models && <Button type="button" size="sm" variant="secondary" onClick={() => suggest(i)}><Sparkles className="h-4 w-4" />Suggest one</Button>}
+                        {L?.models && <span className="text-xs text-slate">{L.total} found. Click the box above and type to search.{L.models.length > 0 && r.model && !L.models.includes(r.model) ? " This name is not in the list." : ""}</span>}
+                        {L?.error && <span role="alert" className="text-xs text-red-700">{L.error}</span>}
+                      </div>
+                    )
+                  })()}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button type="button" size="sm" variant="secondary" disabled={t?.busy} onClick={() => void test(i)}>{t?.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}Test</Button>
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="grid h-9 w-9 place-items-center rounded-lg border border-line hover:bg-violet-soft disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
@@ -175,7 +203,9 @@ export default function AdminAI() {
               )
             })}
           </ul>
-          <Button type="button" variant="secondary" className="mt-3" onClick={addRoute}><Plus className="h-4 w-4" />Add a route</Button>
+          {PROVIDER_IDS.map((id) => <datalist key={id} id={`models-${id}`}>{(lists[id]?.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>)}
+          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-slate"><input type="checkbox" checked={showAll} onChange={(e) => { setShowAll(e.target.checked); setLists({}) }} className="h-5 w-5 accent-violet" />When finding models, also show audio, embedding and other non-chat models</label>
+          <Button type="button" variant="secondary" className="mt-2" onClick={addRoute}><Plus className="h-4 w-4" />Add a route</Button>
 
           <label className="mt-5 flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" checked={allowPaid} onChange={(e) => setAllowPaid(e.target.checked)} className="h-5 w-5 accent-violet" />Allow routes marked <strong>Paid</strong> (costs real money)</label>
           {allowPaid

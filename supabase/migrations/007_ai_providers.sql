@@ -2,7 +2,8 @@
 
 alter table public.ai_usage add column if not exists provider text;
 
--- Build the first chain from the current OpenRouter settings; new providers start switched OFF until their key is added.
+-- Build the first chain from the current OpenRouter settings. New providers start switched OFF with NO model name:
+-- model names change often, so pick one with the "Find models" button on Admin > AI settings.
 do $$
 declare m jsonb; routes jsonb := '[]'::jsonb; mdl text;
 begin
@@ -12,11 +13,11 @@ begin
     routes := routes || jsonb_build_array(jsonb_build_object('provider', 'openrouter', 'model', mdl, 'enabled', true, 'tier', 'free'));
   end loop;
   routes := routes || '[
-    {"provider":"groq","model":"llama-3.3-70b-versatile","enabled":false,"tier":"free"},
-    {"provider":"nvidia","model":"meta/llama-3.3-70b-instruct","enabled":false,"tier":"free"},
-    {"provider":"gemini","model":"gemini-2.5-flash","enabled":false,"tier":"free"},
-    {"provider":"cerebras","model":"gpt-oss-120b","enabled":false,"tier":"free"},
-    {"provider":"mistral","model":"mistral-small-latest","enabled":false,"tier":"free"}
+    {"provider":"groq","model":"","enabled":false,"tier":"free"},
+    {"provider":"nvidia","model":"","enabled":false,"tier":"free"},
+    {"provider":"gemini","model":"","enabled":false,"tier":"free"},
+    {"provider":"cerebras","model":"","enabled":false,"tier":"free"},
+    {"provider":"mistral","model":"","enabled":false,"tier":"free"}
   ]'::jsonb;
   insert into public.app_settings (key, value)
   values ('ai_chain', jsonb_build_object('allow_paid', coalesce((m ->> 'allow_paid')::boolean, false), 'routes', routes));
